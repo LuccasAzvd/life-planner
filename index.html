@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Life planner">
-<meta name="description" content="Monthly life planner: finance, food, weight, exercise, reading and meditation. Records stay on your device.">
+<meta name="description" content="Life planner: finance, food, weight, exercise, reading and meditation in one calendar, with your own account and two-step verification.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -41,8 +41,39 @@ button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-c
 .note p{flex:1}.note button{min-height:40px;padding:0 14px;border-radius:12px;background:var(--pri);color:#fff;font-weight:600}
 .rnd{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink);flex:none}
 </style>
-<div id="app"></div>
-<nav class="tabs" id="tabs"></nav>
+<style>
+#auth{max-width:460px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:calc(12px + env(safe-area-inset-top,0px)) 20px calc(28px + var(--safe));display:flex;flex-direction:column}
+#auth .top{display:flex;align-items:center;justify-content:space-between;min-height:48px}
+#auth .al{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:12px}
+#auth .al button{min-width:44px;min-height:36px;border-radius:9px;font-weight:700;font-size:14px;color:var(--soft)}
+#auth .al [aria-pressed=true]{background:var(--card2);color:var(--ink)}
+#auth .body{flex:1;display:flex;flex-direction:column}
+#auth .hero{flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px 0}
+#auth .hero.c{align-items:center;text-align:center}
+#auth .logo{width:88px;height:88px;border-radius:24px;display:block;box-shadow:0 10px 30px #2563eb40}
+#auth h1{font-size:30px;font-weight:800;line-height:1.1;margin-top:18px}
+#auth .lead{color:var(--soft);margin-top:8px;font-size:17px}
+#auth .dots{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}
+#auth .dots span{width:46px;height:46px;border-radius:14px;display:grid;place-items:center}
+#auth form .btn,#auth .stack .btn,#auth a.btn{width:100%;margin-top:18px;display:grid;place-items:center;text-decoration:none}
+#auth .link{display:block;color:#8ab4ff;font-weight:600;min-height:44px;margin-top:6px;text-align:left;font-size:16px}
+#auth .ok2{color:#4ade80;font-weight:600;margin-top:12px}
+#auth .steps{list-style:none;margin:10px 0 0;padding:0}
+#auth h1:focus{outline:none}
+#auth .frm h1{margin-top:12px}
+#auth .lock{width:56px;height:56px;border-radius:18px;background:var(--card2);display:grid;place-items:center;color:#8ab4ff;margin-top:12px}#auth .lock .i{width:28px;height:28px}
+#auth .steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;margin-top:20px}
+#auth .steps .n{width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:700}
+#auth .qr{background:#fff;border-radius:16px;padding:12px;width:204px;height:204px;margin:14px 0 0}
+#auth .qr img{width:100%;height:100%;display:block}
+#auth .key{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px;letter-spacing:.06em;overflow-wrap:anywhere;background:var(--card2);padding:12px;border-radius:12px;margin-top:6px}
+#auth .code input{letter-spacing:.45em;text-align:center;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.pw{position:relative}.pw input{padding-right:84px!important}
+.pw button{position:absolute;right:6px;bottom:6px;min-height:36px;padding:0 10px;color:var(--soft);font-size:14px;font-weight:600;border-radius:8px}
+</style>
+<div id="auth" hidden></div>
+<div id="app" hidden></div>
+<nav class="tabs" id="tabs" hidden></nav>
 
 <style>
 .home{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:start}
@@ -204,6 +235,8 @@ dialog::backdrop{background:#000a}
 <div id="toast" role="status" hidden><span></span><button></button></div>
 <noscript><p style="padding:20px">This app needs JavaScript. / Este app precisa de JavaScript.</p></noscript>
 
+<script src="config.js"></script>
+<script src="supabase.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -453,7 +486,86 @@ kcalDay|kcal/dia|kcal/day
 nSess|{0} sessões|{0} sessions
 oneSess|1 sessão|1 session
 removeCat|Remover {0}|Remove {0}
-install|Antes de usar: toque em Compartilhar e depois em Adicionar à Tela de Início, e abra o app pelo ícone. Seus registros ficam guardados nesse app.|Before you start: tap Share, then Add to Home Screen, and open the app from its icon. Your records are kept in that app.`;
+install|Antes de usar: toque em Compartilhar e depois em Adicionar à Tela de Início, e abra o app pelo ícone.|Before you start: tap Share, then Add to Home Screen, and open the app from its icon.
+welcome|Sua vida organizada em um só lugar: finanças, alimentação, peso, exercícios, leitura e meditação.|Your whole life in one place: finance, food, weight, exercise, reading and meditation.
+signIn|Entrar|Sign in
+createAcc|Criar conta|Create account
+email|E-mail|Email
+password|Senha|Password
+password2|Confirme a senha|Confirm password
+showPw|Mostrar|Show
+hidePw|Ocultar|Hide
+forgot|Esqueci minha senha|Forgot password
+noAcc|Ainda não tem conta? Criar conta|No account yet? Create one
+haveAcc|Já tem conta? Entrar|Already have an account? Sign in
+pwRule|Use pelo menos 8 caracteres, com letras e números.|Use at least 8 characters, with letters and numbers.
+pwWeak|A senha precisa ter pelo menos 8 caracteres, com letras e números.|The password needs at least 8 characters, with letters and numbers.
+pwMatch|As senhas não são iguais.|The passwords don't match.
+badEmail|Digite um e-mail válido.|Enter a valid email.
+badLogin|E-mail ou senha incorretos.|Wrong email or password.
+exists|Já existe uma conta com este e-mail. Toque em Entrar.|There's already an account with this email. Tap Sign in.
+notConfirmed|Confirme seu e-mail pelo link que enviamos antes de entrar.|Confirm your email with the link we sent before signing in.
+checkMail|Confira seu e-mail|Check your email
+checkMailP|Enviamos um link para {0}. Abra-o neste aparelho para continuar.|We sent a link to {0}. Open it on this device to continue.
+resetTitle|Redefinir senha|Reset password
+resetP|Digite seu e-mail e enviaremos um link para criar uma nova senha.|Enter your email and we'll send you a link to set a new password.
+sendLink|Enviar link|Send link
+resetSent|Se houver uma conta com {0}, um link chega em instantes. Abra-o neste aparelho.|If there's an account for {0}, a link is on its way. Open it on this device.
+emailBlocked|O servidor ainda não pode enviar e-mails para este endereço. Peça ao administrador do app para redefinir sua senha.|The server can't send email to this address yet. Ask the app's admin to reset your password.
+rateLimit|Muitas tentativas. Espere alguns minutos e tente de novo.|Too many attempts. Wait a few minutes and try again.
+netErr|Sem conexão. Confira a internet e tente de novo.|No connection. Check the internet and try again.
+mfaTitle|Ative a verificação em duas etapas|Turn on two-step verification
+mfaP|Além da senha, você vai digitar um código do seu app autenticador. Assim ninguém entra só com a senha.|Besides your password, you'll enter a code from your authenticator app, so nobody gets in with the password alone.
+mfa1|Instale um app autenticador, como Google Authenticator ou Microsoft Authenticator.|Install an authenticator app, such as Google Authenticator or Microsoft Authenticator.
+mfa2|Adicione o Life planner ao app: toque no botão abaixo, ou escaneie o código QR com outro aparelho.|Add Life planner to the app: tap the button below, or scan the QR code from another device.
+openAuth|Abrir no app autenticador|Open in authenticator app
+orKey|Ou digite esta chave no app:|Or type this key into the app:
+copyKey|Copiar chave|Copy key
+keyCopied|Chave copiada|Key copied
+mfa3|Digite o código de 6 dígitos que aparece no app.|Enter the 6-digit code shown in the app.
+code|Código de 6 dígitos|6-digit code
+verify|Confirmar|Verify
+badCode|Código incorreto ou expirado. Digite o código que aparece agora no app.|Wrong or expired code. Enter the code the app shows now.
+mfaVTitle|Verificação em duas etapas|Two-step verification
+mfaVP|Abra seu app autenticador e digite o código de 6 dígitos do Life planner.|Open your authenticator app and enter the 6-digit Life planner code.
+lostDev|Perdeu o acesso ao app autenticador? O administrador do app pode remover a verificação da sua conta no painel do Supabase.|Lost your authenticator app? The app's admin can remove two-step verification from your account in the Supabase dashboard.
+signOut|Sair|Sign out
+newPwTitle|Crie uma nova senha|Set a new password
+newPw|Nova senha|New password
+pwSaved|Senha atualizada|Password updated
+needSetup|Falta conectar o app ao Supabase|The app isn't connected to Supabase yet
+needSetupP|Abra o arquivo config.js no GitHub e cole a URL do projeto e a chave publishable do Supabase.|Open config.js on GitHub and paste your Supabase project URL and publishable key.
+secretKey|A chave em config.js é secreta e não pode ficar em um site público. Use a chave publishable (sb_publishable_...).|The key in config.js is a secret key and must never be on a public site. Use the publishable key (sb_publishable_...).
+account|Conta|Account
+twoStep|Verificação em duas etapas|Two-step verification
+on|ativa|on
+changePw|Trocar senha|Change password
+signOutQ|Sair desta conta neste aparelho?|Sign out of this account on this device?
+unsyncedQ|{0} alterações ainda não foram enviadas e serão perdidas se você sair agora. Sair mesmo assim?|{0} changes haven't been sent yet and will be lost if you sign out now. Sign out anyway?
+synced|Seus registros ficam na sua conta e sincronizam entre seus aparelhos.|Your records are kept in your account and sync across your devices.
+syncOk|Sincronizado às {0}.|Synced at {0}.
+syncWait|{0} alterações serão enviadas quando houver conexão.|{0} changes will be sent when you're online.
+syncErr|Não foi possível sincronizar: {0}|Couldn't sync: {0}
+syncNow|Sincronizar agora|Sync now
+working2|Aguarde…|Please wait…
+offlineNote|Sem conexão: mostrando os registros salvos neste aparelho.|Offline: showing the records saved on this device.
+retry|Tentar de novo|Try again
+loadFail|Não foi possível abrir o app. Confira a internet e tente de novo.|Couldn't open the app. Check the internet and try again.
+secretKeyT|Chave errada em config.js|Wrong key in config.js
+linkExpired|Este link expirou ou já foi usado. Peça um novo.|This link has expired or was already used. Ask for a new one.
+samePw|A nova senha precisa ser diferente da atual.|The new password must be different from the current one.
+noSignup|Novos cadastros estão desativados neste app.|New sign-ups are turned off for this app.
+reauth|Por segurança, saia e use "Esqueci minha senha" para trocar a senha.|For safety, sign out and use "Forgot password" to change your password.
+signedOutMsg|Você saiu da conta. Entre de novo para continuar.|You were signed out. Sign in again to continue.
+qrAlt|Código QR para o app autenticador|QR code for the authenticator app
+swapAuth|Trocar de app autenticador|Move to a new authenticator app
+swapT|Novo app autenticador|New authenticator app
+swapDone|Verificação movida para o novo app.|Two-step verification moved to the new app.
+importQ|Encontramos {0} registros salvos neste aparelho antes das contas. O que fazer com eles?|We found {0} records saved on this device from before accounts. What should we do with them?
+importYes|Mover para minha conta|Move to my account
+importDel|Apagar deste aparelho|Delete from this device
+notNow|Agora não|Not now
+moved|{0} registros movidos para sua conta|{0} records moved to your account`;
 const T={pt:{},en:{}};
 for(const ln of STR.split('\n')){const[k,p,e]=ln.split('|');T.pt[k]=p;T.en[k]=e}
 let L=(()=>{try{return localStorage.getItem('lp-lang')}catch(e){return null}})()||(/^pt/i.test(navigator.language)?'pt':'en');
@@ -492,7 +604,9 @@ const IC={
  gym:'<path d="M7 6.500v11M17 6.500v11M3.500 9.500v5M20.500 9.500v5M7 12h10"/>',
  swim:'<path d="M3 17.500c1.500 0 1.500 1 3 1s1.500-1 3-1 1.500 1 3 1 1.500-1 3-1 1.500 1 3 1 1.500-1 3-1M7 13.500l4-4 3.500 3"/><circle cx="16" cy="8" r="1.700"/>',
  fight:'<path d="M7 11V7.500a1.500 1.500 0 0 1 3 0V10M10 7a1.500 1.500 0 0 1 3 0v3M13 7.500a1.500 1.500 0 0 1 3 0V11M16 9a1.500 1.500 0 0 1 3 0v4.500c0 3.600-2.700 6.500-6.500 6.500H11c-3 0-5-2.200-5-5v-2.500A1.500 1.500 0 0 1 7.500 11H10a2 2 0 0 1 0 4H8.500"/>',
- dots:'<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.200"/>'
+ dots:'<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.200"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2.500"/><path d="M3.500 6.500l8.500 6.500 8.500-6.500"/>',
+ lock:'<rect x="4.500" y="10.500" width="15" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>'
 };
 const ic=(k,st='')=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"${st?` style="${st}"`:''}>${IC[k]||IC.dots}</svg>`;
 const mi=k=>`<span class="mi" style="background:${COL[k][0]}26;color:${COL[k][0]}">${ic(k)}</span>`;
@@ -533,17 +647,49 @@ const opt=v=>Number.isFinite(v)?v:null;
 const sum=(a,f)=>a.reduce((s,x)=>s+(f(x)||0),0);
 
 /* ---------- storage: Claude account when open in Claude, else this device ---------- */
-const R={e:new Map,b:new Map,s:{}};let D=null,mode='boot',ready=false,note='',col=null,setRef=null;
+const R={e:new Map,b:new Map,s:{}};let D=null,mode='cloud',ready=false,note='';
 const cur=()=>D||R;
 const lang0=navigator.language||'en-US';
 const DEF={kcal:2000,prot:100,carb:250,fat:65,water:2000,wGoal:null,height:null,save:500,fitWeek:150,readDay:20,medDay:10,cats:{},cur:/^pt-BR/i.test(lang0)?'BRL':/-AU$/i.test(lang0)?'AUD':/-GB$/i.test(lang0)?'GBP':/-NZ$/i.test(lang0)?'NZD':/-CA$/i.test(lang0)?'CAD':/^(pt|de|fr|es|it|nl)/i.test(lang0)?'EUR':'USD'};
 const conf=()=>({...DEF,...cur().s});
-const saveLocal=()=>{try{localStorage.setItem('lp-data',JSON.stringify({e:Object.fromEntries(R.e),b:Object.fromEntries(R.b),s:R.s}))}catch(e){throw{code:'local'}}};
-const chain=new Map;
-const wr=(k,fn)=>{const p=(chain.get(k)||Promise.resolve()).catch(()=>{}).then(()=>fn().catch(e=>{if(e&&e.code==='unavailable')return new Promise(r=>setTimeout(r,600+Math.random()*600)).then(fn);throw e}));chain.set(k,p);return p};
-async function put(k,id,data){cur()[k].set(id,data);if(D){changed();return}if(mode==='cloud')return wr(k+id,()=>col[k].doc(id).set(data));saveLocal();changed()}
-async function del(k,id){cur()[k].delete(id);if(D){changed();return}if(mode==='cloud')return wr(k+id,()=>col[k].doc(id).delete());saveLocal();changed()}
-async function putSet(p){const s={...cur().s,...p};cur().s=s;if(D)return;if(mode==='cloud')return wr('s',()=>setRef.set(s));saveLocal()}
+let sb=null,me=null,outbox=[],syncing=false,pulling=false,lastSync=0,syncErr='',ver=0;
+const ckey=()=>'lp-cache-'+me.id,okey=()=>'lp-outbox-'+me.id;
+const saveLocal=()=>{if(!me)return;try{localStorage.setItem(ckey(),JSON.stringify({e:Object.fromEntries(R.e),b:Object.fromEntries(R.b),s:R.s}));localStorage.setItem(okey(),JSON.stringify(outbox))}catch(e){}};
+const queue=(k,id,data)=>{ver++;outbox=outbox.filter(o=>!(o.k===k&&o.id===id));outbox.push({k,id,data})};
+async function flush(){
+ if(syncing||!sb||!me||!outbox.length||!navigator.onLine)return;syncing=true;const uid0=me.id;
+ try{while(outbox.length&&me?.id===uid0){const batch=outbox.slice(0,200),puts=batch.filter(o=>o.data!==null),dels=batch.filter(o=>o.data===null),now=new Date().toISOString();
+  if(puts.length){const{error}=await sb.from('records').upsert(puts.map(o=>({user_id:uid0,kind:o.k,id:o.id,data:o.data,updated_at:now})),{onConflict:'user_id,kind,id'});if(error)throw error}
+  for(const k of['e','b','s']){const ids=dels.filter(o=>o.k===k).map(o=>o.id);if(ids.length){const{error}=await sb.from('records').delete().eq('kind',k).in('id',ids);if(error)throw error}}
+  if(me?.id!==uid0)break;outbox=outbox.filter(o=>!batch.includes(o));saveLocal()}
+  syncErr=''}
+ catch(e){syncErr=aerr(e)}
+ finally{syncing=false;updSync()}
+}
+async function pull(){
+ if(pulling||!sb||!me)return;pulling=true;let again=false;const uid0=me.id,v0=ver;
+ try{const rows=[];for(let f=0;;f+=1000){const{data,error}=await sb.from('records').select('kind,id,data').order('kind').order('id').range(f,f+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
+  if(me?.id!==uid0)return;if(ver!==v0){again=true;return}
+  R.e.clear();R.b.clear();R.s={};
+  for(const x of rows){if(x.kind==='s')R.s=x.data||{};else if(x.kind==='e'||x.kind==='b')R[x.kind].set(x.id,x.data)}
+  for(const o of outbox){if(o.k==='s'){if(o.data)R.s=o.data}else o.data===null?R[o.k].delete(o.id):R[o.k].set(o.id,o.data)}
+  lastSync=Date.now();syncErr='';if(note===t('offlineNote'))note='';ready=true;saveLocal();applyLang();if(!A.hidden)return;render();offerImport()}
+ catch(e){syncErr=aerr(e);if(me?.id===uid0&&!ready){ready=true;changed()}}
+ finally{pulling=false;updSync();if(again)setTimeout(sync,800)}
+}
+async function sync(){
+ if(!sb||!me)return;if(!navigator.onLine){updSync();return}
+ const id=me.id,{data,error}=await sb.auth.getSession(),s=data?.session;if(me?.id!==id)return;
+ if(!s){if(retry(error)){syncErr=t('netErr');updSync();return}return lock()}
+ if(s.user.id!==id||jwtAal(s)!=='aal2')return lock();
+ await flush();if(!outbox.length)await pull();
+}
+const applyLang=()=>{if(R.s.lang&&T[R.s.lang]&&R.s.lang!==L){L=R.s.lang;try{localStorage.setItem('lp-lang',L)}catch(e){}return true}return false};
+const syncText=()=>!navigator.onLine||syncErr===t('netErr')?(outbox.length?t('syncWait',nf(outbox.length)):t('offlineNote')):syncErr?t('syncErr',syncErr):outbox.length?t('syncWait',nf(outbox.length)):lastSync?t('syncOk',new Intl.DateTimeFormat(loc(),{hour:'numeric',minute:'2-digit'}).format(lastSync)):'';
+function updSync(){const el=document.getElementById('syncst');if(el)el.textContent=syncText()}
+async function put(k,id,data){cur()[k].set(id,data);if(D){changed();return}queue(k,id,data);saveLocal();changed();flush()}
+async function del(k,id){cur()[k].delete(id);if(D){changed();return}queue(k,id,null);saveLocal();changed();flush()}
+async function putSet(p){const s={...cur().s,...p};cur().s=s;if(D)return;queue('s','settings',s);saveLocal();flush()}
 
 /* every record that falls in [a,b] (day numbers); monthly finance repeats are expanded */
 function occ(a,b,mod){
@@ -825,7 +971,8 @@ function setV(){const c=conf(),own=Object.entries(c.cats);
  ${card(t('currency'),`<label class="f" style="margin-top:4px"><select id="s-cur" aria-label="${t('currency')}">${['BRL','AUD','USD','EUR','GBP','CAD','NZD'].map(k=>`<option${c.cur===k?' selected':''}>${k}</option>`).join('')}</select></label>`)}
  ${card(t('goals'),`<div class="two">${GOALS.map(([k,lab])=>`<label class="f">${t(lab)}<input data-goal="${k}" inputmode="decimal" value="${esc(c[k]==null?'':dec(c[k],1))}"></label>`).join('')}</div>`)}
  ${own.length?card(t('myCats'),`<ul class="catl">${own.map(([id,x])=>`<li><span>${esc(x.n)} <small class="mute">· ${t(x.ty)}</small></span><button data-rmcat="${esc(id)}" aria-label="${esc(t('removeCat',x.n))}">${ic('x')}</button></li>`).join('')}</ul>`):''}
- ${card(t('data'),`<p class="mute small">${mode==='cloud'?t('cloud'):t('local')}</p><div class="stack" style="margin-top:12px">${D?`<button class="btn line" data-act="demo-off">${t('demoOff')}</button>`:`<button class="btn line" data-act="demo">${t('demo')}</button>`}<button class="btn line" data-act="copy">${t('copyB')}</button><label class="f">${t('pasteB')}<textarea id="s-rest" spellcheck="false"></textarea></label><button class="btn line" data-act="restore">${t('restoreB')}</button><button class="btn ghost" data-act="wipe">${t('wipe')}</button></div>`)}
+ ${card(t('account'),`<p style="overflow-wrap:anywhere">${esc(me?.email||'')}</p><p class="mute small" style="margin-top:4px">${ic('lock','display:inline;width:16px;vertical-align:-3px')} ${t('twoStep')}: ${t('on')}</p><div class="stack" style="margin-top:12px"><div id="pwbox" hidden><label class="f pw">${t('newPw')}<input type="password" id="s-pw" autocomplete="new-password"><button type="button" data-eye="s-pw">${t('showPw')}</button></label><label class="f">${t('password2')}<input type="password" id="s-pw2" autocomplete="new-password"></label><p class="mute small" style="margin-top:6px">${t('pwRule')}</p><button class="btn go" style="width:100%;margin-top:10px" data-act="pwsave">${t('save')}</button></div><button class="btn line" data-act="pwshow">${t('changePw')}</button><button class="btn line" data-act="swapmfa">${t('swapAuth')}</button><button class="btn ghost" data-act="signout">${t('signOut')}</button></div>`)}
+ ${card(t('data'),`<p class="mute small">${t('synced')}</p><p class="small" id="syncst" style="margin-top:6px">${esc(syncText())}</p><div class="stack" style="margin-top:12px"><button class="btn line" data-act="syncnow">${t('syncNow')}</button>${D?`<button class="btn line" data-act="demo-off">${t('demoOff')}</button>`:`<button class="btn line" data-act="demo">${t('demo')}</button>`}<button class="btn line" data-act="copy">${t('copyB')}</button><label class="f">${t('pasteB')}<textarea id="s-rest" spellcheck="false"></textarea></label><button class="btn line" data-act="restore">${t('restoreB')}</button><button class="btn ghost" data-act="wipe">${t('wipe')}</button></div>`)}
  </div>`}
 
 /* ---------- drawing ---------- */
@@ -915,9 +1062,7 @@ function makeDemo(){
 
 /* ---------- backup ---------- */
 const backupText=()=>JSON.stringify({app:'life-planner',v:1,e:Object.fromEntries(R.e),b:Object.fromEntries(R.b),s:R.s});
-async function many(list){
- if(D||mode!=='cloud'){const M=cur();for(const[k,id,data]of list)data===null?M[k].delete(id):M[k].set(id,data);if(!D)saveLocal();changed();return}
- let i=0;for(const[k,id,data]of list){i++;if(mode==='cloud'&&i%5===0)toast(t('working',i,list.length));if(data===null)await del(k,id);else await put(k,id,data);if(mode==='cloud')await new Promise(r=>setTimeout(r,60))}}
+async function many(list){const M=cur();for(const[k,id,data]of list){data===null?M[k].delete(id):M[k].set(id,data);if(!D)queue(k,id,data)}if(!D){saveLocal();flush()}changed()}
 async function restore(){
  let o;try{o=JSON.parse(val('s-rest'));if(o?.app!=='life-planner')throw 0}catch(e){return toast(t('badBackup'))}
  const okId=i=>/^[\w-]{1,60}$/.test(i)&&i!=='__proto__',list=[],ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
@@ -942,6 +1087,7 @@ document.addEventListener('click',ev=>{
  if(d.per){V.per=d.per;render();return}
  if(d.edit){const e=cur().e.get(d.edit);if(e)openMod(e.m,'reg',null,{id:d.edit,d:d.d});return}
  if(d.book){openBook(d.book);return}
+ if(d.eye){const i=document.getElementById(d.eye);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?t('showPw'):t('hidePw');return}
  if(d.lang){L=d.lang;try{localStorage.setItem('lp-lang',L)}catch(e){}putSet({lang:L}).catch(say);render();return}
  if(d.rmcat){const c={...conf().cats};delete c[d.rmcat];putSet({cats:c}).then(render,say);render();return}
  if(d.fs){
@@ -968,6 +1114,11 @@ document.addEventListener('click',ev=>{
   case 'demo-off':D=null;render();break;
   case 'copy':{const txt=backupText(),fail=()=>{$('#s-rest').value=txt;$('#s-rest').select();toast(t('copyFail'))};try{navigator.clipboard.writeText(txt).then(()=>toast(t('copied')),fail)}catch(e){fail()}break}
   case 'restore':restore();break;
+  case 'syncnow':sync();break;
+  case 'pwshow':$('#pwbox').hidden=false;b.hidden=true;$('#s-pw').focus();break;
+  case 'pwsave':{const p1=val('s-pw'),p2=val('s-pw2');if(!okPw(p1))return toast(t('pwWeak'));if(p1!==p2)return toast(t('pwMatch'));b.disabled=true;sb.auth.updateUser({password:p1}).then(({error})=>{b.disabled=false;if(error)return toast(aerr(error));toast(t('pwSaved'));render()});break}
+  case 'signout':doSignOut();break;
+  case 'swapmfa':startSwap();break;
   case 'wipe':ask(t('wipeQ'),[[t('wipeYes'),async()=>{D=null;const list=[...[...R.e.keys()].map(id=>['e',id,null]),...[...R.b.keys()].map(id=>['b',id,null])];try{await many(list);toast(t('wiped'));render()}catch(e){say()}},1],[t('cancel'),()=>{}]]);break;
  }
 });
@@ -992,31 +1143,161 @@ document.addEventListener('change',ev=>{
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&TM.run)tmTick()});
 
-/* ---------- start ---------- */
-render();
-(async()=>{
- if(window.claude?.use){
-  const slow=setTimeout(()=>{note=t('slow');if(!isForm())render()},10000);
-  const[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]).catch(()=>[]);
-  const me=db&&user?await user.id().catch(()=>null):null;
-  if(me){
-   mode='cloud';const base='data/users/'+me+'/';
-   col={e:db.collection(base+'lists/entries'),b:db.collection(base+'lists/books')};setRef=db.doc(base+'settings');
-   const got={},fail=()=>{note=t('offline');clearTimeout(slow);render()};
-   const done=(k,s)=>{if(!s.metadata.fromCache)got[k]=1;if(got.e){ready=true}if(got.e&&got.b&&got.s){clearTimeout(slow);if(note===t('slow'))note=''}changed()};
-   col.e.onSnapshot(s=>{R.e.clear();for(const d of s.docs)R.e.set(d.id,d.data());done('e',s)},fail);
-   col.b.onSnapshot(s=>{R.b.clear();for(const d of s.docs)R.b.set(d.id,d.data());done('b',s)},fail);
-   setRef.onSnapshot(s=>{R.s=s.exists?{...s.data()}:{};if(R.s.lang&&T[R.s.lang]&&R.s.lang!==L){L=R.s.lang;try{localStorage.setItem('lp-lang',L)}catch(e){}render()}done('s',s)},fail);
-   return;
-  }
-  clearTimeout(slow);note=t('offline');
+/* ---------- start: accounts with two-step verification (Supabase) ---------- */
+const A=$('#auth'),CFG=window.LP_CONFIG||{},HERE=location.origin+location.pathname;
+const H0=new URLSearchParams(location.hash.slice(1));
+let AV={s:'boot',v:{}},factor=null,swapFrom=null,recovery=H0.get('type')==='recovery',linkErr=!!(H0.get('error_description')||H0.get('error_code')),later='',offered=false;
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const APP=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const okPw=p=>p.length>=8&&/[a-z]/i.test(p)&&/\d/.test(p);
+const okMail=m=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m);
+const b64j=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))));
+const jwtAal=s=>{try{return b64j(s.access_token.split('.')[1]).aal}catch(e){return null}};
+const isSecret=k=>k.startsWith('sb_secret_')||(()=>{try{return b64j(k.split('.')[1]).role==='service_role'}catch(e){return false}})();
+const retry=e=>!!e&&(e.name==='AuthRetryableFetchError'||e.status===0||/failed to fetch|network|load failed/i.test(e.message||''));
+const AERR={invalid_credentials:'badLogin',email_not_confirmed:'notConfirmed',user_already_exists:'exists',email_exists:'exists',weak_password:'pwWeak',same_password:'samePw',over_request_rate_limit:'rateLimit',over_email_send_rate_limit:'rateLimit',mfa_verification_failed:'badCode',mfa_challenge_expired:'badCode',email_address_invalid:'badEmail',email_address_not_authorized:'emailBlocked',signup_disabled:'noSignup',reauthentication_needed:'reauth'};
+function aerr(e){if(!e)return'';if(typeof e==='string')return e;if(retry(e)||!navigator.onLine)return t('netErr');const k=AERR[e.code];return k?t(k):e.status===429?t('rateLimit'):e.message||String(e)}
+
+/* screens */
+const inp=(id,lab,type,ac,x='')=>`<label class="f${type==='password'?' pw':''}">${lab}<input id="${id}" type="${type}" autocomplete="${ac}" value="${esc(AV.v[id]||'')}"${x}>${type==='password'?`<button type="button" data-eye="${id}">${t('showPw')}</button>`:''}</label>`;
+const mailF=()=>inp('a-email',t('email'),'email','username',' inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="120"');
+const codeF=()=>`<div class="code">${inp('a-code',t('code'),'text','one-time-code',' inputmode="numeric" pattern="[0-9]*" maxlength="6" autocorrect="off"')}</div>`;
+function aRender(){
+ document.documentElement.lang=L==='pt'?'pt-BR':'en';
+ const s=AV.s,back={in:'welcome',up:'welcome',forgot:'in',mail:'welcome'}[s];
+ const err=AV.err?`<p class="err" role="alert">${esc(AV.err)}</p>`:'',ok=AV.ok?`<p class="ok2" role="status">${esc(AV.ok)}</p>`:'';
+ const sub=lab=>`<button class="btn go" type="submit"${AV.busy?' disabled':''}>${AV.busy?t('working2'):lab}</button>`;
+ const h=k=>`<h1 tabindex="-1">${t(k)}</h1>`;
+ let b='';
+ switch(s){
+  case 'boot':case 'busy':b=`<div class="hero c"><img class="logo" src="icon-192.png" alt=""><p class="lead">${t('working2')}</p></div>`;break;
+  case 'setup':b=`<div class="hero">${h(AV.secret?'secretKeyT':'needSetup')}<p class="lead">${t(AV.secret?'secretKey':'needSetupP')}</p><div class="stack" style="margin-top:20px"><button class="btn line" data-au="reload">${t('retry')}</button></div></div>`;break;
+  case 'nolib':b=`<div class="hero">${h('netErr')}<p class="lead">${t('loadFail')}</p><div class="stack" style="margin-top:20px"><button class="btn line" data-au="reload">${t('retry')}</button></div></div>`;break;
+  case 'welcome':b=`<div class="hero"><img class="logo" src="icon-192.png" alt=""><h1 tabindex="-1">Life planner</h1><p class="lead">${t('welcome')}</p><div class="dots" aria-hidden="true">${MODS.map(k=>`<span style="background:${COL[k][0]}26;color:${COL[k][0]}">${ic(k)}</span>`).join('')}</div></div>${IOS&&!APP?`<div class="note"><p>${t('install')}</p></div>`:''}${err}${ok}<div class="stack" style="margin-top:12px"><button class="btn go" data-au="go" data-to="up">${t('createAcc')}</button><button class="btn line" data-au="go" data-to="in">${t('signIn')}</button></div>`;break;
+  case 'in':b=`<form id="a-in" class="frm" novalidate>${h('signIn')}${mailF()}${inp('a-pw',t('password'),'password','current-password',' maxlength="72"')}${err}${sub(t('signIn'))}<button type="button" class="link" data-au="go" data-to="forgot">${t('forgot')}</button><button type="button" class="link" data-au="go" data-to="up">${t('noAcc')}</button></form>`;break;
+  case 'up':b=`<form id="a-up" class="frm" novalidate>${h('createAcc')}${mailF()}${inp('a-pw',t('password'),'password','new-password',' maxlength="72"')}${inp('a-pw2',t('password2'),'password','new-password',' maxlength="72"')}<p class="small mute" style="margin-top:8px">${t('pwRule')}</p>${err}${sub(t('createAcc'))}<button type="button" class="link" data-au="go" data-to="in">${t('haveAcc')}</button></form>`;break;
+  case 'forgot':b=`<form id="a-forgot" class="frm" novalidate>${h('resetTitle')}<p class="lead">${t('resetP')}</p>${mailF()}${err}${ok}${sub(t('sendLink'))}</form>`;break;
+  case 'mail':b=`<div class="hero"><div class="lock">${ic('mail')}</div>${h('checkMail')}<p class="lead">${esc(t('checkMailP',AV.email||''))}</p><div class="stack" style="margin-top:20px"><button class="btn line" data-au="go" data-to="in">${t('signIn')}</button></div></div>`;break;
+  case 'mfaSet':{const e=AV.enr;b=`<form id="a-set" class="frm" novalidate>${h(swapFrom?'swapT':'mfaTitle')}<p class="lead">${t('mfaP')}</p><ol class="steps">
+<li><span class="n">1</span><div>${t('mfa1')}</div></li>
+<li><span class="n">2</span><div>${t('mfa2')}${e?`<a class="btn go" href="${esc(e.uri)}">${t('openAuth')}</a><div class="qr"><img src="${esc(e.qr)}" alt="${t('qrAlt')}"></div><p class="small mute" style="margin-top:12px">${t('orKey')}</p><p class="key" id="a-key">${esc(e.secret.replace(/(.{4})(?=.)/g,'$1 '))}</p><button type="button" class="link" data-au="copykey">${t('copyKey')}</button>`:AV.err?`<div class="stack" style="margin-top:12px"><button type="button" class="btn line" data-au="enroll">${t('retry')}</button></div>`:`<p class="mute" style="margin-top:10px">${t('working2')}</p>`}</div></li>
+<li><span class="n">3</span><div>${t('mfa3')}${codeF()}</div></li></ol>${err}${sub(t('verify'))}<button type="button" class="link" data-au="${swapFrom?'swapcancel':'signout'}">${t(swapFrom?'cancel':'signOut')}</button></form>`;break}
+  case 'mfa':b=`<form id="a-mfa" class="frm" novalidate><div class="lock">${ic('lock')}</div>${h('mfaVTitle')}<p class="lead">${t('mfaVP')}</p>${codeF()}${err}${sub(t('verify'))}<p class="small mute" style="margin-top:18px">${t('lostDev')}</p><button type="button" class="link" data-au="signout">${t('signOut')}</button></form>`;break;
+  case 'newpw':b=`<form id="a-new" class="frm" novalidate>${h('newPwTitle')}<input type="email" autocomplete="username" value="${esc(AV.email||'')}" hidden>${inp('a-pw',t('newPw'),'password','new-password',' maxlength="72"')}${inp('a-pw2',t('password2'),'password','new-password',' maxlength="72"')}<p class="small mute" style="margin-top:8px">${t('pwRule')}</p>${err}${sub(t('save'))}</form>`;break;
  }
- mode='local';
+ A.innerHTML=`<div class="top">${back?`<button class="rnd" data-au="go" data-to="${back}" aria-label="${t('back')}">${ic('back')}</button>`:'<span></span>'}<div class="al" role="group" aria-label="${t('language')}"><button data-au="lang" data-l="pt" aria-pressed="${L==='pt'}" lang="pt-BR">PT</button><button data-au="lang" data-l="en" aria-pressed="${L==='en'}" lang="en">EN</button></div></div><div class="body">${b}</div>`;
+}
+const keep=()=>{for(const i of A.querySelectorAll('input[id]'))AV.v[i.id]=i.value};
+function show(s,x={}){const v={'a-email':AV.v['a-email']||''};AV={s,v,...x};aRender();scrollTo(0,0);A.querySelector('h1')?.focus({preventScroll:true})}
+function showApp(){A.hidden=true;A.innerHTML='';$('#app').hidden=false;$('#tabs').hidden=false;render();scrollTo(0,0)}
+function hideApp(){closeAll();$('#app').hidden=true;$('#tabs').hidden=true;A.hidden=false}
+async function run(fn){
+ if(AV.busy)return;keep();AV.busy=true;AV.err='';AV.ok='';aRender();const s0=AV;let bad=null;
+ try{await fn()}catch(e){bad=e}
+ if(AV===s0){AV.busy=false;if(bad)AV.err=aerr(bad);aRender();const al=A.querySelector('[role=alert]');if(al)al.scrollIntoView({block:'nearest'});else if(AV.ok)A.querySelector('[role=status]')?.scrollIntoView({block:'nearest'})}
+}
+
+/* where does this person stand: signed out, needs a code, needs to set up the authenticator, or in */
+async function route(){
+ if(!['busy','boot'].includes(AV.s))show('busy');
+ const gs=sb.auth.getSession(),quick=await Promise.race([gs,new Promise(r=>setTimeout(r,navigator.onLine?5000:600))]);
+ if(!quick&&offline())return;
+ const{data,error}=quick||await gs,s=data?.session;
+ if(!s){if(retry(error)&&offline())return;const e=linkErr;linkErr=false;recovery=false;if(e)history.replaceState(null,'',HERE);return show('welcome',e?{err:t('linkExpired')}:{})}
+ const a=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(a.error){if(retry(a.error)&&offline())return;return show('welcome',{err:aerr(a.error)})}
+ const{currentLevel:c,nextLevel:n}=a.data;
+ if(c==='aal2'&&jwtAal(s)==='aal2')return recovery?show('newpw',{email:s.user.email}):enter(s.user);
+ if(n==='aal2'){const f=await sb.auth.mfa.listFactors();factor=f.data?.totp?.[0]||null;if(!f.error&&!factor)return enroll();return show('mfa',f.error?{err:aerr(f.error)}:{})}
+ if(recovery)return show('newpw',{email:s.user.email});
+ return enroll();
+}
+async function enroll(){
+ show('mfaSet');const s0=AV;
+ try{
+  const lf=await sb.auth.mfa.listFactors();if(lf.error)throw lf.error;
+  for(const f of lf.data.all)if(f.factor_type==='totp'&&f.status!=='verified')await sb.auth.mfa.unenroll({factorId:f.id});
+  const{data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Life planner '+uid().slice(-4),issuer:'Life planner'});if(error)throw error;
+  let qr=String(data.totp.qr_code||'');const pre='data:image/svg+xml;utf-8,';if(qr.startsWith(pre))qr='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(qr.slice(pre.length));
+  if(AV!==s0)return;keep();AV.enr={id:data.id,qr,secret:String(data.totp.secret||''),uri:String(data.totp.uri||'')};AV.err='';aRender();
+ }catch(e){if(AV===s0){keep();AV.err=aerr(e);aRender()}}
+}
+function offline(){let l=null;try{l=JSON.parse(localStorage.getItem('lp-last')||'null')}catch(e){}if(!l?.id||!localStorage.getItem('lp-cache-'+l.id))return false;enter(l,true);return true}
+function enter(u,off){
+ if(!me||me.id!==u.id){
+  me={id:u.id,email:u.email||''};R.e.clear();R.b.clear();R.s={};D=null;outbox=[];ready=false;lastSync=0;syncErr='';offered=false;
+  try{const o=JSON.parse(localStorage.getItem(ckey())||'null');if(o){for(const[k,v]of Object.entries(o.e||{}))R.e.set(k,v);for(const[k,v]of Object.entries(o.b||{}))R.b.set(k,v);R.s=o.s||{};ready=true}outbox=JSON.parse(localStorage.getItem(okey())||'[]')}catch(e){}
+  applyLang();V.s='home';
+ }else if(u.email)me.email=u.email;
+ try{localStorage.setItem('lp-last',JSON.stringify(me))}catch(e){}
+ note=off?t('offlineNote'):'';showApp();
+ if(later){toast(later);later=''}
+ if(!off)sync();
+}
+function leave(){me=null;D=null;R.e.clear();R.b.clear();R.s={};outbox=[];ready=false;lastSync=0;syncErr='';note='';hideApp();$('#app').innerHTML=''}
+async function lock(){leave();await route()}
+function doSignOut(){const n=outbox.length;ask(n?t('unsyncedQ',nf(n)):t('signOutQ'),[[t('signOut'),()=>signOutNow(),1],[t('cancel'),()=>{}]])}
+async function signOutNow(){
+ const id=me?.id;leave();show('busy');
+ if(id)try{for(const k of['lp-cache-','lp-outbox-'])localStorage.removeItem(k+id);localStorage.removeItem('lp-last')}catch(e){}
+ try{await sb.auth.signOut({scope:'local'})}catch(e){}
+ factor=null;swapFrom=null;recovery=false;show('welcome');
+}
+async function startSwap(){
+ const{data,error}=await sb.auth.mfa.listFactors();if(error)return toast(aerr(error));
+ swapFrom=data.totp[0]?.id||'none';hideApp();await enroll();
+}
+/* records saved on this phone by the version without accounts */
+function offerImport(){
+ if(offered)return;offered=true;let o=null;try{o=JSON.parse(localStorage.getItem('lp-data')||'null')}catch(e){}
+ const E=Object.entries(o?.e||{}),B=Object.entries(o?.b||{});if(!E.length&&!B.length)return;
+ const drop=()=>{try{localStorage.removeItem('lp-data')}catch(e){}};
+ ask(t('importQ',nf(E.length+B.length)),[[t('importYes'),async()=>{const list=[...B.filter(([id])=>!R.b.has(id)).map(([id,x])=>['b',id,x]),...E.filter(([id])=>!R.e.has(id)).map(([id,x])=>['e',id,x])];await many(list);const st={...(o.s||{})};delete st.lang;if(Object.keys(st).length)await putSet({...st,...R.s});drop();toast(t('moved',nf(list.length)));render()}],[t('importDel'),drop,1],[t('notNow'),()=>{}]]);
+}
+
+A.addEventListener('submit',ev=>{
+ ev.preventDefault();const id=ev.target.id,v=x=>A.querySelector('#'+x)?.value||'',email=v('a-email').trim().toLowerCase(),code=v('a-code').replace(/\D/g,'');
+ if(id==='a-in')run(async()=>{if(!okMail(email))throw t('badEmail');if(!v('a-pw'))throw t('badLogin');const{error}=await sb.auth.signInWithPassword({email,password:v('a-pw')});if(error)throw error;recovery=false;await route()});
+ if(id==='a-up')run(async()=>{const p=v('a-pw');if(!okMail(email))throw t('badEmail');if(!okPw(p))throw t('pwWeak');if(p!==v('a-pw2'))throw t('pwMatch');const{data,error}=await sb.auth.signUp({email,password:p,options:{emailRedirectTo:HERE}});if(error)throw error;if(data.session)return route();if(data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length)throw t('exists');show('mail',{email})});
+ if(id==='a-forgot')run(async()=>{if(!okMail(email))throw t('badEmail');const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:HERE});if(error)throw error;AV.ok=t('resetSent',email)});
+ if(id==='a-set')run(async()=>{if(!AV.enr)return;if(code.length!==6)throw t('badCode');const{error}=await sb.auth.mfa.challengeAndVerify({factorId:AV.enr.id,code});if(error)throw error;if(swapFrom){const old=swapFrom;swapFrom=null;if(old!=='none')await sb.auth.mfa.unenroll({factorId:old}).catch(()=>{});later=t('swapDone')}await route()});
+ if(id==='a-mfa')run(async()=>{if(!factor)return route();if(code.length!==6)throw t('badCode');const{error}=await sb.auth.mfa.challengeAndVerify({factorId:factor.id,code});if(error)throw error;await route()});
+ if(id==='a-new')run(async()=>{const p=v('a-pw');if(!okPw(p))throw t('pwWeak');if(p!==v('a-pw2'))throw t('pwMatch');const{error}=await sb.auth.updateUser({password:p});if(error)throw error;recovery=false;later=t('pwSaved');await route()});
+});
+A.addEventListener('input',ev=>{const el=ev.target;if(el.id!=='a-code')return;const c=el.value.replace(/\D/g,'').slice(0,6);if(c!==el.value)el.value=c;if(c.length===6&&!AV.busy){const f=el.form;f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}))}});
+A.addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-au]');if(!b)return;const d=b.dataset;
+ switch(d.au){
+  case 'go':keep();show(d.to);break;
+  case 'lang':keep();L=d.l;try{localStorage.setItem('lp-lang',L)}catch(e){}aRender();break;
+  case 'reload':location.reload();break;
+  case 'enroll':enroll();break;
+  case 'copykey':{const k=AV.enr?.secret||'';try{navigator.clipboard.writeText(k).then(()=>toast(t('keyCopied')),()=>{})}catch(e){}const r=document.createRange(),el=$('#a-key');if(el){r.selectNodeContents(el);const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}break}
+  case 'signout':run(async()=>{await sb.auth.signOut({scope:'local'}).catch(()=>{});factor=null;recovery=false;show('welcome')});break;
+  case 'swapcancel':{const n=AV.enr?.id;swapFrom=null;if(n)sb.auth.mfa.unenroll({factorId:n}).catch(()=>{});showApp();break}
+ }
+});
+addEventListener('online',()=>{if(me)sync();else if(sb&&AV.s==='nolib')location.reload()});
+addEventListener('offline',updSync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)sync()});
+setInterval(()=>{if(me&&!document.hidden)sync()},60000);
+
+(async()=>{
  try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}
- if(/^https?:$/.test(location.protocol)){if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(ios&&!app)note=t('install')}
- try{const o=JSON.parse(localStorage.getItem('lp-data')||'{}');for(const[k,v]of Object.entries(o.e||{}))R.e.set(k,v);for(const[k,v]of Object.entries(o.b||{}))R.b.set(k,v);R.s=o.s||{};if(R.s.lang&&T[R.s.lang])L=R.s.lang}catch(e){}
- ready=true;render();
+ if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+ A.hidden=false;aRender();
+ const url=String(CFG.url||'').trim().replace(/\/+$/,''),key=String(CFG.key||'').trim();
+ if(!/^https:\/\/[\w.-]+$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(url)||!key||/PASTE|YOUR[-_ ]/i.test(url+key))return show('setup');
+ if(isSecret(key))return show('setup',{secret:1});
+ if(!window.supabase?.createClient)return show('nolib');
+ sb=supabase.createClient(url,key,{auth:{flowType:'implicit',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'lp-auth'}});
+ sb.auth.onAuthStateChange(ev=>{
+  if(ev==='PASSWORD_RECOVERY')recovery=true;
+  if(ev==='SIGNED_OUT'&&me)setTimeout(()=>{if(!me)return;leave();show('welcome',{err:t('signedOutMsg')})},0);
+ });
+ await route();
 })();
+
 }
 </script>
 </body>

@@ -4,6 +4,6 @@
 //   key: the Publishable key, like sb_publishable_...
 // The publishable key is made to be public. Never paste the secret key (sb_secret_...) or the service_role key here.
 window.LP_CONFIG = {
-  url: 'PASTE-PROJECT-URL-HERE',
-  key: 'PASTE-PUBLISHABLE-KEY-HERE'
+  url: 'https://unnkpiviqfrxsajvmazi.supabase.co',
+  key: 'sb_publishable_8-4u3GgNNbQFRLnk6OZlYg_LxXGuhIn'
 };

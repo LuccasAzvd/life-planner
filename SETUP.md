@@ -17,6 +17,9 @@ The app now has accounts: email and password, plus a 6-digit code from an authen
 - To stop new sign-ups later: Authentication > Sign In / Providers > turn off "Allow new users to sign up".
 - Records saved on the phone before this update are offered for moving into your account on first sign-in.
 
+**Update 2: Meds, Calendar, Highlights, Social and sharing**
+After uploading this version, open Supabase › SQL Editor › New query, paste everything from `supabase-update-2.sql` and tap Run. Everything else works without it, but sharing needs it. Then, in the app, go to Settings › Sharing and invite the other person's email. They accept it in their own Settings.
+
 ## Português
 
 O app agora tem contas: e-mail e senha, mais um código de 6 dígitos de um app autenticador (verificação em duas etapas). As contas e os registros ficam num projeto grátis do Supabase. Leva uns 10 minutos e dá para fazer tudo pelo iPhone.
@@ -33,3 +36,6 @@ O app agora tem contas: e-mail e senha, mais um código de 6 dígitos de um app 
 - Se alguém perder o app autenticador: Supabase > Authentication > Users > abra a pessoa > remova o fator MFA. No próximo login o app pede para configurar de novo.
 - Para bloquear novos cadastros depois: Authentication > Sign In / Providers > desligue "Allow new users to sign up".
 - Registros salvos no celular antes desta atualização podem ser movidos para a sua conta no primeiro login.
+
+**Atualização 2: Remédios, Calendário, Destaques, Social e compartilhamento**
+Depois de enviar esta versão, abra Supabase › SQL Editor › New query, cole todo o conteúdo de `supabase-update-2.sql` e toque em Run. O resto funciona sem isso, mas o compartilhamento precisa dele. Depois, no app, vá em Ajustes › Compartilhar e convide o e-mail da outra pessoa. Ela aceita nos Ajustes dela.

@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the phone so it opens with no internet.
 // Your records and sign-in never pass through here: they go straight to Supabase.
-const CACHE = 'life-planner-2';
+const CACHE = 'life-planner-3';
 const FILES = ['./', 'config.js', 'supabase.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('life-planner-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
